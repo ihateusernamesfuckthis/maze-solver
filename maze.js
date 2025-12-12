@@ -130,10 +130,25 @@ class Cell {
     connectedNeighbors(grid) {
         let neighbors = [];
 
-        // TODO: Tjek om naboen nord for, hvis den findes, har en væg
-        // TODO: Tjek om naboen til venstre, hvis den findes, har en væg
-        // TODO: Tjek om naboen syd for, hvis den findes, har en væg
-        // TODO: Tjek om naboen til højre, hvis den findes, har en væg
+        // Tjekker oppe (nord)
+        if (this.y > 0 && !this.walls.top) {
+            neighbors.push(grid[this.x][this.y - 1]);
+        }
+
+        // Tjek venstre
+        if (this.x > 0 && !this.walls.left) {
+            neighbors.push(grid[this.x - 1][this.y]);
+        }
+
+        // Tjekker nede (syd)
+        if (this.y < grid[0].length - 1 && !this.walls.bottom) {
+            neighbors.push(grid[this.x][this.y + 1]);
+        }
+
+        // tjekker højre
+        if (this.x < grid.length - 1 && !this.walls.right) {
+            neighbors.push(grid[this.x + 1][this.y]);
+        }
 
         return neighbors;
     }
@@ -145,12 +160,15 @@ class Cell {
 
     // Hjælpefunktion til MazeSolver: Fremhæver cellen som en del af stien
     drawPath(ctx, cellWidth, color = '#ff0000') {
-        // TODO: Personliggør denne funktion.
+        // Tegn en cirkel i midten af cellen
+        const centerX = this.x * cellWidth + cellWidth / 2;
+        const centerY = this.y * cellWidth + cellWidth / 2;
+        const radius = cellWidth * 0.25;
+
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
         ctx.fillStyle = color;
-        const px = this.x * cellWidth + cellWidth * 0.25;
-        const py = this.y * cellWidth + cellWidth * 0.25;
-        const size = cellWidth * 0.5;
-        ctx.fillRect(px, py, size, size);
+        ctx.fill();
     }
 }
 
@@ -235,10 +253,65 @@ class MazeSolver {
         const startCell = this.maze.grid[startX][startY];
         const endCell = this.maze.grid[endX][endY];
 
-        // TODO: Lav `findPath()` vha. enten DFS (stak) eller BFS (queue)
+        // BFS (Breadth-First Search) med kø
+        const queue = [];
+        queue.push(startCell);
+        startCell.visited = true;
+        startCell.parent = null;
+
+        while (queue.length > 0) {
+            const currentCell = queue.shift();
+
+            // Tjek om vi har fundet målet
+            if (currentCell.equals(endCell)) {
+                return this.reconstructPath(startCell, endCell);
+            }
+
+            // Tilføj alle forbundne naboer til køen
+            const neighbors = currentCell.connectedNeighbors(this.maze.grid);
+            for (const neighbor of neighbors) {
+                if (!neighbor.visited) {
+                    neighbor.visited = true;
+                    neighbor.parent = currentCell;
+                    queue.push(neighbor);
+                }
+            }
+        }
 
         return null;
     }
+
+    // DFS (Depth-First Search)
+    /*
+
+        // DFS (Depth-First Search) med stak
+        const stack = [];
+        stack.push(startCell);
+        startCell.visited = true;
+        startCell.parent = null;
+
+        while (stack.length > 0) {
+            const currentCell = stack.pop();
+
+            // Tjek om vi har fundet målet
+            if (currentCell.equals(endCell)) {
+                return this.reconstructPath(startCell, endCell);
+            }
+
+            // Tilføj alle forbundne naboer til stakken
+            const neighbors = currentCell.connectedNeighbors(this.maze.grid);
+            for (const neighbor of neighbors) {
+                if (!neighbor.visited) {
+                    neighbor.visited = true;
+                    neighbor.parent = currentCell;
+                    stack.push(neighbor);
+                }
+            }
+        }
+
+        return null;
+    }
+    */
 
     reconstructPath(startCell, endCell) {
         const path = [];
@@ -289,7 +362,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const endX = maze.cols - 1;
     const endY = maze.rows - 1;
 
-    solver.findPath(startX, startY, endX, endY);
+    const path = solver.findPath(startX, startY, endX, endY);
     solver.drawPathStepwise(path, '#ff0000', 20);
 
     console.log(maze);
